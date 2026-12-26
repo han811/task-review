@@ -280,6 +280,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
           <li>Do not hand the judgment to an AI tool.</li>
           <li>If you see no flaw, say so. There is no need to hunt for one.</li>
           <li>When unsure, pick the closest answer and write your reason in the note.</li>
+          <li>When an answer reports a flaw, write in the note what the flaw is. The task is fixed from what you write. This applies to the last two options of the first two task questions, to "Yes" for a hidden decision, and to any answer other than "Match" for a requirement. Such a task is not marked done until the note has text.</li>
         </ul>
       </section>
 
@@ -450,9 +451,23 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     });
     return n;
   }
+  /* answers that report a flaw. The task is fixed from what the reviewer writes, so such an answer needs a note. */
+  const FLAW_FROM = { spec: 2, tests: 2, unlisted: 2 };
+  const FLAW_NAME = { spec: 'the spec', tests: 'the hidden tests', unlisted: 'a hidden decision' };
+  function flawsIn(task, a) {
+    a = a || {};
+    const out = [];
+    QUESTIONS_TASK.forEach(function (q) { if (a[q.key] != null && a[q.key] >= FLAW_FROM[q.key]) out.push(FLAW_NAME[q.key]); });
+    task.reqs.forEach(function (r) {
+      const ra = (a.reqs && a.reqs[r.id]) || {};
+      if (ra.match != null && ra.match !== 'ok') out.push(r.id + ' sentence and test');
+    });
+    return out;
+  }
+  function noteMissing(task, a) { return flawsIn(task, a).length > 0 && !(a && a.note && String(a.note).trim()); }
   function stateOf(task, a) {
     if (!task || !a) return 'none';
-    if (leftIn(task, a) === 0) return 'done';
+    if (leftIn(task, a) === 0 && !noteMissing(task, a)) return 'done';
     const any = QUESTIONS_TASK.some(function (q) { return a[q.key] != null; }) || (a.note && String(a.note).trim()) ||
       Object.keys(a.reqs || {}).some(function (r) { return a.reqs[r] && Object.keys(a.reqs[r]).length > 0; });
     return any ? 'part' : 'none';
@@ -867,10 +882,12 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     QUESTIONS_TASK.forEach(function (q) {
       form.append(radios('t', q, saved[q.key], function (val) { answerOf(task.id)[q.key] = val; touch(task.id); }));
     });
-    const note = h('textarea', { class: 'field', id: 'note', rows: '3', placeholder: 'Your reasons, or any flaw you found. May be left empty.',
+    const note = h('textarea', { class: 'field', id: 'note', rows: '3', placeholder: 'Your reasons, or any flaw you found. Needed when an answer reports a flaw.',
       oninput: function () { answerOf(task.id).note = note.value; touch(task.id); } });
     note.value = saved.note || '';
-    form.append(h('fieldset', { class: 'q' }, h('legend', null, 'Note'), note));
+    const noteHint = h('p', { class: 'ask', id: 'note-hint', hidden: true });
+    const noteSet = h('fieldset', { class: 'q' }, h('legend', null, 'Note'), noteHint, note);
+    form.append(noteSet);
 
     const explain = task.explain ? h('div', { class: 'explain' }, h('h4', null, 'Explanation'), h('p', null, task.explain)) : null;
     const waiting = task.explain ? h('p', { class: 'hint' }, 'An explanation appears once you answer every question.') : null;
@@ -902,7 +919,12 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       state.append(pill(task.id));
       const a = S.answers[task.id];
       const n = leftIn(task, a);
-      leftMsg.textContent = (n ? n + (n === 1 ? ' question' : ' questions') + ' left' : 'All answered') +
+      const flaws = flawsIn(task, a);
+      const missing = noteMissing(task, a);
+      noteSet.classList.toggle('todo', missing);
+      noteHint.hidden = !flaws.length;
+      noteHint.textContent = flaws.length ? 'You reported a flaw (' + flaws.join(', ') + '). Say in the note what it is, so that it can be fixed.' : '';
+      leftMsg.textContent = (n ? n + (n === 1 ? ' question' : ' questions') + ' left' : missing ? 'Note needed' : 'All answered') +
         (a && a.t ? ' · saved ' + clock(a.t) : '');
       Array.prototype.forEach.call(strip.children, function (chip) { chip.className = 'chip ' + statusOf(chip.dataset.id); });
       skip.disabled = !nextOpen(task.id);

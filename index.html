@@ -286,7 +286,8 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       <section>
         <h2>How to proceed</h2>
         <ol>
-          <li>Open My tasks and enter the code you were given.</li>
+          <li>Open My tasks and enter the code you were given. If you opened your personal link, the code is already entered.</li>
+          <li>Answer three short questions about your background. They are asked once, before the first task.</li>
           <li>Do the three practice tasks first. Once you have answered every question, an explanation appears. Practice answers are not part of the results.</li>
           <li>Work through your batches in order. Expect 10 to 20 minutes per task.</li>
           <li>After each batch, open Export and check where your answers are kept.</li>
@@ -369,12 +370,10 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
   /* ---------- state ---------- */
   let DATA = null;            // { meta, tasks: {id: task} }
   let loadError = '';
-  const S = { code: '', view: 'guide', task: '', tab: 'brief', last: '', answers: {}, secs: {}, profile: {}, sent: {} };
+  const S = { code: '', view: 'guide', task: '', tab: 'brief', last: '', answers: {}, profile: {}, sent: {} };
   let needKey = '';           // 'missing' or 'wrong' when the task file is locked and this browser cannot open it
   let linkCode = '';          // reviewer code that came with the link
   let refresh = function () {};   // set by the open task view
-  let lastActive = Date.now();
-  let secsDirty = 0;
   let recordsRun = 0;
   /* the shared record: this artifact's database, when the page runs on claude.ai and this person may write */
   const shared = { db: null, user: null, uid: '', ref: null, state: 'none', ready: false, exists: false, remote: null,
@@ -414,7 +413,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
   function setKey() { return DATA.meta.dataset + '__' + S.code; }
   function persist() {
     if (!DATA || !S.code) return;
-    const ok = store.set(key(S.code), { answers: S.answers, secs: S.secs, profile: S.profile, last: S.last, sent: S.sent });
+    const ok = store.set(key(S.code), { answers: S.answers, profile: S.profile, last: S.last, sent: S.sent });
     $('#save-warning').hidden = ok || shared.state === 'on';
   }
   function clock(ms) {
@@ -631,6 +630,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     if (!DATA && needKey) { root.append(keyCard()); return; }
     if (!DATA) { root.append(h('p', { class: loadError ? 'msg err' : 'note' }, loadError || 'Loading the tasks.')); return; }
     if (!S.code) { root.append(codeCard()); return; }
+    if (!profileDone()) { root.append(profileCard()); return; }
     if (S.task && DATA.tasks[S.task] && myTaskIds().indexOf(S.task) >= 0) { root.append(taskView(DATA.tasks[S.task])); return; }
     S.task = '';
     root.append(homeList());
@@ -682,6 +682,50 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       msg);
   }
 
+  function changeCode() {
+    S.code = ''; S.task = ''; S.last = ''; S.answers = {}; S.profile = {}; S.sent = {};
+    shared.dirty = {}; shared.dirtyProfile = false; shared.confirmed = false;
+    store.del(key('code'));
+    drawTasks(); drawWho();
+  }
+
+  /* three questions about the reviewer, asked once before the first task: the paper describes the reviewers with them */
+  function profileDone() { return PROFILE.every(function (p) { return !!S.profile[p.key]; }); }
+  function profileCard() {
+    const kv = h('div', { class: 'kv' });
+    const picks = {};
+    PROFILE.forEach(function (p) {
+      const sel = h('select', { class: 'field', id: 'start-' + p.key }, h('option', { value: '' }, 'Choose'));
+      p.opts.forEach(function (o) { sel.append(h('option', { value: o }, o)); });
+      sel.value = S.profile[p.key] || '';
+      picks[p.key] = sel;
+      kv.append(h('label', { for: 'start-' + p.key }, p.label), sel);
+    });
+    const msg = h('p', { class: 'msg', id: 'start-msg', 'aria-live': 'polite' });
+    return h('form', { class: 'card stack', id: 'start-profile', style: 'max-width:34rem', onsubmit: function (ev) {
+      ev.preventDefault();
+      const missing = PROFILE.filter(function (p) { return !picks[p.key].value; });
+      if (missing.length) {
+        msg.className = 'msg err';
+        msg.textContent = 'Choose an answer for each of the three questions.';
+        picks[missing[0].key].focus();
+        return;
+      }
+      PROFILE.forEach(function (p) { S.profile[p.key] = picks[p.key].value; });
+      persist();
+      shared.dirtyProfile = true;
+      scheduleFlush();
+      drawTasks(); drawWho();
+    } },
+      h('h2', null, 'About you'),
+      h('p', null, 'Three short questions before the first task. They are asked once.'),
+      h('p', { class: 'hint' }, 'Used to describe the reviewers in the paper. Your name is not asked. These answers are stored with your review answers.'),
+      kv,
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Continue'),
+        h('button', { class: 'btn quiet', type: 'button', onclick: changeCode }, 'Change code')),
+      msg);
+  }
+
   function homeList() {
     const wrap = h('div', { class: 'stack' });
     const c = count(realBatches());
@@ -695,12 +739,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
         ? h('button', { class: 'btn primary', type: 'button', id: 'resume', onclick: function () { openTask(resume); } },
             (started ? 'Continue: ' : 'Start: ') + resume)
         : h('button', { class: 'btn primary', type: 'button', onclick: function () { go('export'); } }, 'All done. Open Export'),
-      h('button', { class: 'btn quiet', type: 'button', onclick: function () {
-        S.code = ''; S.task = ''; S.last = ''; S.answers = {}; S.secs = {}; S.profile = {}; S.sent = {};
-        shared.dirty = {}; shared.dirtyProfile = false; shared.confirmed = false;
-        store.del(key('code'));
-        drawTasks(); drawWho();
-      } }, 'Change code')));
+      h('button', { class: 'btn quiet', type: 'button', onclick: changeCode }, 'Change code')));
     if (isTest(S.code)) {
       wrap.append(h('p', { class: 'hint', id: 'test-note' },
         'This is a test code for trying the page. It opens every task, and answers entered with it are not part of the results.'));
@@ -724,11 +763,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     return wrap;
   }
 
-  function leaveTask() {
-    /* time spent after the last answer is only in S.secs: queue it so the shared record gets it too */
-    if (S.task && DATA && statusOf(S.task) !== 'none') { shared.dirty[S.task] = 1; scheduleFlush(); }
-    persist();
-  }
+  function leaveTask() { persist(); }
   function openTask(id) {
     leaveTask();
     S.task = id;
@@ -892,7 +927,6 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       if (!a || statusOf(id) === 'none') return;
       const rec = clone(a);
       rec.done = statusOf(id) === 'done';
-      rec.secs = S.secs[id] || 0;
       out[id] = rec;
     });
     const c = count(realBatches());
@@ -900,17 +934,15 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       test: isTest(S.code), profile: S.profile, assigned: c.total, done: c.done, answers: out });
   }
   /* take the newer answer per task; returns the ids that changed here */
-  function mergeAnswers(incoming, secs) {
+  function mergeAnswers(incoming) {
     const changed = [];
     Object.keys(incoming || {}).forEach(function (id) {
       const theirs = incoming[id];
       const mine = S.answers[id];
       if (!DATA.tasks[id] || !theirs || typeof theirs !== 'object') return;
-      const spent = Math.max(Number(theirs.secs) || 0, Number(secs && secs[id]) || 0);
-      if (spent > (S.secs[id] || 0)) S.secs[id] = spent;
       if (!mine || (theirs.t || 0) > (mine.t || 0)) {
         const copy = clone(theirs);
-        delete copy.secs; delete copy.done;
+        delete copy.secs; delete copy.done;   // a copy made by an earlier version of the page may carry these
         if (!copy.reqs || typeof copy.reqs !== 'object') copy.reqs = {};
         S.answers[id] = copy;
         changed.push(id);
@@ -958,6 +990,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     const kv = h('div', { class: 'kv' });
     PROFILE.forEach(function (p) {
       const sel = h('select', { class: 'field', id: 'pf-' + p.key, onchange: function () {
+        if (!sel.value && S.profile[p.key]) { sel.value = S.profile[p.key]; return; }   // an answer can be changed here, not removed
         S.profile[p.key] = sel.value; persist(); shared.dirtyProfile = true; scheduleFlush(); fill(); drawSave();
       } }, h('option', { value: '' }, 'Choose'));
       p.opts.forEach(function (o) { sel.append(h('option', { value: o }, o)); });
@@ -966,7 +999,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     });
     wrap.append(h('section', { class: 'card stack' },
       h('h2', null, 'About you'),
-      h('p', { class: 'hint' }, 'Used to describe the reviewers in the paper. Your name is not asked. These answers are stored with your review answers.'), kv));
+      h('p', { class: 'hint' }, 'You answered these before the first task and can change them here. They are used to describe the reviewers in the paper. Your name is not asked.'), kv));
 
     /* where the answers are, and the copy */
     const text = h('textarea', { class: 'field mono', id: 'export-text', rows: '6', readOnly: true, 'aria-label': 'Your answers' });
@@ -1100,16 +1133,15 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
           if (data.dataset !== DATA.meta.dataset) { pmsg.textContent = 'These answers belong to a different set of tasks (' + String(data.dataset) + ').'; return; }
           const who = annotator(data.code);
           if (!who) { pmsg.textContent = 'The code in these answers is not registered.'; return; }
-          const answers = {}, secs = {};
+          const answers = {};
           Object.keys(data.answers).forEach(function (id) {
             const rec = clone(data.answers[id]);
-            secs[id] = Number(rec.secs) || 0;
             delete rec.secs; delete rec.done;
             answers[id] = rec;
           });
           const doc = { v: 1, imported: true, sets: {} };
           doc.sets[DATA.meta.dataset + '__' + who.code] = { dataset: DATA.meta.dataset, code: who.code, t: Date.now(),
-            exported_at: String(data.exported_at || ''), profile: data.profile || {}, answers: answers, secs: secs };
+            exported_at: String(data.exported_at || ''), profile: data.profile || {}, answers: answers };
           const safe = function (s) { return String(s).replace(/[^A-Za-z0-9_-]/g, '_'); };
           pmsg.className = 'msg'; pmsg.textContent = 'Saving.';
           shared.db.doc('reviews/import-' + safe(DATA.meta.dataset) + '-' + safe(who.code)).set(doc).then(function () {
@@ -1165,7 +1197,8 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     if (!DATA || !S.code) return;
     const set = remoteSet();
     if (!set) return;
-    const changed = mergeAnswers(set.answers, set.secs);
+    const gated = !profileDone();
+    const changed = mergeAnswers(set.answers);
     let profile = false;
     PROFILE.forEach(function (p) {
       if (!S.profile[p.key] && set.profile && set.profile[p.key]) { S.profile[p.key] = String(set.profile[p.key]); profile = true; }
@@ -1175,7 +1208,8 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     const active = document.activeElement;
     if (S.view === 'tasks') {
       const typing = active && active.tagName === 'TEXTAREA';
-      if (!S.task || (changed.indexOf(S.task) >= 0 && !typing)) drawTasks(); else refresh();
+      if (gated) { if (profileDone()) drawTasks(); }   // the three questions are on screen: leave them alone until they are answered
+      else if (!S.task || (changed.indexOf(S.task) >= 0 && !typing)) drawTasks(); else refresh();
     } else if (S.view === 'export' && !$('#view-export').contains(active)) drawExport();
     drawWho();
   }
@@ -1211,11 +1245,10 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     const ids = Object.keys(shared.dirty);
     const withProfile = shared.dirtyProfile;
     if (!ids.length && !withProfile) return;
-    const part = { dataset: DATA.meta.dataset, code: S.code, t: Date.now(), answers: {}, secs: {} };
+    const part = { dataset: DATA.meta.dataset, code: S.code, t: Date.now(), answers: {} };
     ids.forEach(function (id) {
       if (!S.answers[id]) return;
       part.answers[id] = clone(S.answers[id]);
-      part.secs[id] = S.secs[id] || 0;
     });
     if (withProfile) part.profile = clone(S.profile);
     const body = { v: 1, sets: {} };
@@ -1307,11 +1340,10 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       .then(JSON.parse);
   }
 
-  /* ---------- load, restore, time ---------- */
+  /* ---------- load, restore ---------- */
   function loadSaved() {
     const saved = store.get(key(S.code)) || {};
     S.answers = saved.answers || {};
-    S.secs = saved.secs || {};
     S.profile = saved.profile || {};
     S.last = saved.last || '';
     S.sent = saved.sent || {};
@@ -1348,7 +1380,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       store.set(key('code'), S.code);
       loadSaved();
       if (hot.code === S.code) {
-        mergeAnswers(hot.answers, hot.secs);
+        mergeAnswers(hot.answers);
         Object.keys(hot.profile || {}).forEach(function (k) { if (!S.profile[k]) S.profile[k] = hot.profile[k]; });
         persist();
       }
@@ -1360,18 +1392,12 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     if (hot.tab) S.tab = hot.tab;
     if (hot.view && VIEWS.indexOf(hot.view) >= 0) S.view = hot.view;
   }
-  function tick() {
-    if (S.view !== 'tasks' || !S.task || !DATA || !S.code) return;
-    if (document.visibilityState !== 'visible' || Date.now() - lastActive > 120000) return;
-    S.secs[S.task] = (S.secs[S.task] || 0) + 5;
-    if (++secsDirty >= 6) { secsDirty = 0; persist(); }
-  }
   function onKey(ev) {
     if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const el = ev.target;
     const tag = el && el.tagName;
     if (tag === 'TEXTAREA' || tag === 'SELECT' || (tag === 'INPUT' && el.type !== 'radio')) return;
-    if (S.view !== 'tasks' || !S.task || !DATA) return;
+    if (S.view !== 'tasks' || !S.task || !DATA || !profileDone()) return;
     const ids = myTaskIds();
     const i = ids.indexOf(S.task);
     if (ev.key === ']' && i >= 0 && i < ids.length - 1) openTask(ids[i + 1]);
@@ -1396,10 +1422,6 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       });
     });
     $('#home-link').addEventListener('click', function () { setTimeout(goHome, 0); });
-    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (name) {
-      window.addEventListener(name, function () { lastActive = Date.now(); }, { capture: true, passive: true });
-    });
-    setInterval(tick, 5000);
     readLink();
     route();
     connectShared();

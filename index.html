@@ -288,7 +288,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
         <ol>
           <li>Open the personal link the organizer sent you. It opens the tasks and enters your reviewer code. If the page asks for a code instead, enter the one you were given.</li>
           <li>Answer three short questions about your background. They are asked once, before the first task.</li>
-          <li>Do the three practice tasks first. Once you have answered every question, an explanation appears. Practice answers are not part of the results.</li>
+          <li>Do the practice task first. Once you have answered every question, an explanation appears. Its answers are not part of the results.</li>
           <li>Work through your batches in order. Expect 10 to 20 minutes per task.</li>
           <li>After each batch, open Export and check where your answers are kept.</li>
         </ol>
@@ -683,7 +683,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     return h('form', { class: 'card stack', style: 'max-width:30rem', onsubmit: enter },
       h('h2', null, 'Enter your code'),
       h('p', null, 'Enter the reviewer code the organizer gave you. The code decides which tasks you get.'),
-      DATA.meta.example ? h('p', { class: 'hint' }, 'This is the example version. Enter DEMO to see three practice tasks.') : null,
+      DATA.meta.example ? h('p', { class: 'hint' }, 'This is the example version. Enter DEMO to see the practice task.') : null,
       h('div', { class: 'row' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Enter')),
       msg);
   }
@@ -740,7 +740,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     const started = ids.some(function (id) { return statusOf(id) !== 'none'; });
     wrap.append(h('div', { class: 'row' },
       h('h2', { class: 'title', style: 'font-size:20px' }, 'My tasks'),
-      h('span', { class: 'note num grow' }, c.total ? c.done + ' of ' + c.total + ' done' : 'Practice tasks only'),
+      h('span', { class: 'note num grow' }, c.total ? c.done + ' of ' + c.total + ' done' : 'Practice only'),
       resume
         ? h('button', { class: 'btn primary', type: 'button', id: 'resume', onclick: function () { openTask(resume); } },
             (started ? 'Continue: ' : 'Start: ') + resume)

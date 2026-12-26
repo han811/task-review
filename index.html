@@ -286,7 +286,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       <section>
         <h2>How to proceed</h2>
         <ol>
-          <li>Open My tasks and enter the code you were given. If you opened your personal link, the code is already entered.</li>
+          <li>Open the personal link the organizer sent you. It opens the tasks and enters your reviewer code. If the page asks for a code instead, enter the one you were given.</li>
           <li>Answer three short questions about your background. They are asked once, before the first task.</li>
           <li>Do the three practice tasks first. Once you have answered every question, an explanation appears. Practice answers are not part of the results.</li>
           <li>Work through your batches in order. Expect 10 to 20 minutes per task.</li>
@@ -645,12 +645,18 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     return h('form', { class: 'card stack', style: 'max-width:34rem', onsubmit: function (ev) {
       ev.preventDefault();
       const got = readLink(input.value);
-      if (!got) { msg.className = 'msg err'; msg.textContent = 'This is not the link. It ends with a long group of letters and digits after k=.'; return; }
+      if (!got) {
+        msg.className = 'msg err';
+        msg.textContent = /^[A-Za-z0-9]{2,12}$/.test(input.value.trim())
+          ? 'This looks like a reviewer code. A code by itself does not open the tasks. Paste the whole link you were sent, or ask the organizer for it.'
+          : 'This is not the whole link. It starts with https:// and has a long group of letters and digits after k=.';
+        return;
+      }
       msg.className = 'msg'; msg.textContent = 'Opening.';
       begin({});
     } },
       h('h2', null, 'Open the link you were sent'),
-      h('p', null, 'The tasks are locked. They open with the personal link the organizer sent you. Open that link, or paste it here.'),
+      h('p', null, 'The tasks are locked. They open with the personal link the organizer sent you. It starts with https:// and is much longer than a reviewer code. Open that link, or paste the whole link here.'),
       h('div', { class: 'row' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Open')),
       msg);
   }

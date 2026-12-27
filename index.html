@@ -199,6 +199,7 @@ pre.diff .hunk { color: var(--muted); }
 fieldset.q { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 fieldset.q legend { padding: 0; font-weight: 600; }
 fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-weight: 500; font-size: 12px; color: var(--warn); background: var(--warn-soft); border-radius: 999px; padding: 1px 8px; }
+fieldset.q.note-q.todo legend::after { content: "needed"; }
 .ask { color: var(--muted); font-size: 13.5px; }
 .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
 .opt { display: grid; grid-template-columns: auto 1fr; gap: 0 9px; align-items: baseline; align-content: start; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
@@ -245,14 +246,19 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
 
       <section>
         <h2>What a task contains</h2>
-        <p>Each task comes from a real bug fix in an open-source Python library. Three roles work on it as a team, and each role sees different text. The Planner plans the work and passes instructions on. The Executor edits the code. The benchmark measures how well what the Planner knows reaches the Executor.</p>
+        <p>Each task comes from a real bug fix in an open-source Python library. A team works on the task, and each role in the team reads different text. Two roles matter for this review.</p>
+        <ul>
+          <li>The Planner reads the spec, plans the work and passes instructions on.</li>
+          <li>The Executor reads only the brief and edits the code.</li>
+        </ul>
+        <p>The benchmark measures whether what the Planner knows reaches the Executor.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Part</th><th>What it is</th></tr></thead>
             <tbody>
               <tr><th>brief</th><td>The short text the Executor gets. It says what is broken.</td></tr>
               <tr><th>spec</th><td>The full text the Planner gets: the original issue report and the requirement list. The Executor never sees it.</td></tr>
-              <tr><th>Requirements</th><td>Detailed decisions written only in the spec, numbered R1, R2 and so on. Each one has a test that checks it. Some tasks have none.</td></tr>
+              <tr><th>Requirements</th><td>Detailed decisions the fix must follow, numbered R1, R2 and so on. They are written in the spec and are meant to reach the Executor only through the Planner. Each one has its own test. Some tasks have none.</td></tr>
               <tr><th>Hidden tests</th><td>The tests used for grading. No role sees them.</td></tr>
               <tr><th>Reference fix</th><td>The fix that went into the original repository. It is there for reference and is not the only correct fix.</td></tr>
             </tbody>
@@ -262,25 +268,27 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
 
       <section>
         <h2>Questions for each requirement</h2>
-        <p>These appear only on tasks that have requirements. You answer two for each requirement.</p>
+        <p>A task with requirements asks these two questions once for each requirement. A task without requirements does not show them.</p>
         <div class="stack" id="guide-req" style="gap:10px"></div>
       </section>
 
       <section>
         <h2>Questions for each task</h2>
-        <p>Every task has three. In the first two, the first option means no flaw and each later option means a bigger one.</p>
+        <p>Every task has these three questions. In the first two, the first option means no flaw, and each later option means a bigger flaw.</p>
         <div class="stack" id="guide-task" style="gap:10px"></div>
       </section>
 
       <section>
         <h2>Rules</h2>
         <ul>
-          <li>Judge alone. Do not discuss answers with other reviewers. Tasks where reviewers disagree are settled later in a separate step.</li>
+          <li>Judge alone. Do not discuss your answers with other reviewers.</li>
           <li>Judge from the material on this page. If you need more code context, you may read the source of the open-source repository.</li>
-          <li>Do not hand the judgment to an AI tool.</li>
-          <li>If you see no flaw, say so. There is no need to hunt for one.</li>
+          <li>Do not ask an AI tool to judge for you.</li>
+          <li>Many tasks have no flaw. If you see none, choose the answer that says so. There is no need to hunt for one.</li>
           <li>When unsure, pick the closest answer and write your reason in the note.</li>
-          <li>When an answer reports a flaw, write in the note what the flaw is. The task is fixed from what you write. This applies to the last two options of the first two task questions, to "Yes" for a hidden decision, and to any answer other than "Match" for a requirement. Such a task is not marked done until the note has text.</li>
+          <li>When an answer reports a flaw, describe the flaw in the note. The task is fixed from what you write, and it is not marked done until the note has text. These answers report a flaw:
+            <ul id="guide-flaws" style="margin-top:5px"></ul>
+          </li>
         </ul>
       </section>
 
@@ -289,11 +297,21 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
         <ol>
           <li>Open the personal link the organizer sent you. It opens the tasks and enters your reviewer code. If the page asks for a code instead, enter the one you were given.</li>
           <li>Answer three short questions about your background. They are asked once, before the first task.</li>
-          <li>Do the practice task first. Once you have answered every question, an explanation appears. Its answers are not part of the results.</li>
+          <li>Do the practice task first. Once you have answered every question, an explanation appears. Your practice answers are not part of the results.</li>
           <li>Work through your batches in order. Expect 10 to 20 minutes per task.</li>
-          <li>After each batch, open Export and check where your answers are kept.</li>
+          <li>After each batch, check the label at the top right of the page.</li>
         </ol>
-        <p>Answers are saved in your browser as you go. When the top bar says "Saved to the shared record", they are also stored with the study and you have nothing to send. When it says "Saved in this browser only", copy your answers under Export after each batch and send them to the organizer.</p>
+        <p>Your answers are saved as you go. The label shows where they are kept and whether you need to send anything.</p>
+        <div class="table-wrap">
+          <table id="guide-save">
+            <thead><tr><th>Label</th><th>What to do</th></tr></thead>
+            <tbody>
+              <tr><th>Saved to the shared record</th><td>Nothing. Your answers are stored with the study.</td></tr>
+              <tr><th>Saved in this browser only</th><td>After each batch, open Export, copy your answers and send them to the organizer.</td></tr>
+              <tr><th>Shared record unavailable</th><td>Keep working. Your answers stay in this browser. If the label does not change, copy your answers under Export and send them to the organizer.</td></tr>
+            </tbody>
+          </table>
+        </div>
         <p class="hint">In a task, <kbd>[</kbd> and <kbd>]</kbd> move to the previous and next task, and <kbd>1</kbd> to <kbd>4</kbd> switch the tabs on the left.</p>
         <div class="row"><a class="btn primary" href="#tasks" data-view="tasks">Go to my tasks</a></div>
       </section>
@@ -313,14 +331,14 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
   /* ---------- questions (the guide and the form both read these) ---------- */
   const QUESTIONS_REQ = [
     { key: 'brief', label: 'Can this decision be known from the brief alone?',
-      ask: 'Judge whether an Executor who never sees the spec could follow this requirement from the brief.',
+      ask: 'The Executor never sees the spec. Could it follow this requirement from the brief alone?',
       opts: [
         [0, 'No', 'The brief does not state it and gives no good reason to guess it.'],
         [1, 'Could be guessed', 'Not stated, but convention or context makes this the likely choice.'],
-        [2, 'Stated', 'The brief gives this decision away.']
+        [2, 'Stated', 'The brief already says it.']
       ] },
     { key: 'match', label: 'Does the sentence match its test?',
-      ask: 'Judge whether the requirement sentence and its test say the same thing.',
+      ask: 'Do the requirement sentence and its test ask for the same thing?',
       opts: [
         ['ok', 'Match', 'A fix that follows the sentence passes, and one that breaks it fails.'],
         ['more', 'Test asks for more', 'A fix that follows the sentence can still fail.'],
@@ -337,12 +355,12 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
         [2, 'Ambiguous', 'Several sensible readings exist and the spec does not say which one passes.'],
         [3, 'Unclear', 'Without more information it is hard to tell what to do.']
       ] },
-    { key: 'tests', label: 'Do the hidden tests reject correct fixes?',
-      ask: 'Would a fix that satisfies the spec pass the hidden tests even when it is written differently from the reference fix?',
+    { key: 'tests', label: 'Do correct fixes pass the hidden tests?',
+      ask: 'Think of fixes that satisfy the spec but are written differently from the reference fix. Would they pass?',
       opts: [
         [0, 'All pass', 'Any correct fix passes, however it is written.'],
         [1, 'Only unusual ones fail', 'Most correct fixes pass. An unusual one may fail.'],
-        [2, 'Some reasonable ones fail', 'A correct fix that one could well write fails.'],
+        [2, 'Some reasonable ones fail', 'A correct fix that a developer could reasonably write fails.'],
         [3, 'Tests check something else', 'The tests are too narrow, or they require something the spec never states.']
       ] },
     { key: 'unlisted', label: 'Is there a hidden decision that is not listed?',
@@ -460,7 +478,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     QUESTIONS_TASK.forEach(function (q) { if (a[q.key] != null && a[q.key] >= FLAW_FROM[q.key]) out.push(FLAW_NAME[q.key]); });
     task.reqs.forEach(function (r) {
       const ra = (a.reqs && a.reqs[r.id]) || {};
-      if (ra.match != null && ra.match !== 'ok') out.push(r.id + ' sentence and test');
+      if (ra.match != null && ra.match !== 'ok') out.push(r.id + ' and its test');
     });
     return out;
   }
@@ -578,6 +596,12 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     }
     QUESTIONS_REQ.forEach(function (q, i) { $('#guide-req').append(def(q, i + 1)); });
     QUESTIONS_TASK.forEach(function (q, i) { $('#guide-task').append(def(q, i + 1)); });
+    /* the answers that need a note, named from the same lists the form uses */
+    QUESTIONS_TASK.forEach(function (q) {
+      const names = q.opts.filter(function (o) { return o[0] >= FLAW_FROM[q.key]; }).map(function (o) { return '"' + o[1] + '"'; });
+      $('#guide-flaws').append(h('li', null, names.join(' or ') + ' for ' + FLAW_NAME[q.key]));
+    });
+    $('#guide-flaws').append(h('li', null, 'any answer other than "Match" for a requirement and its test'));
   }
 
   /* ---------- views ---------- */
@@ -740,7 +764,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     } },
       h('h2', null, 'About you'),
       h('p', null, 'Three short questions before the first task. They are asked once.'),
-      h('p', { class: 'hint' }, 'Used to describe the reviewers in the paper. Your name is not asked. These answers are stored with your review answers.'),
+      h('p', { class: 'hint' }, 'The paper uses these answers to describe the reviewers as a group. Your name is not asked. The answers are stored with your review answers.'),
       kv,
       h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Continue'),
         h('button', { class: 'btn quiet', type: 'button', onclick: changeCode }, 'Change code')),
@@ -882,11 +906,11 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     QUESTIONS_TASK.forEach(function (q) {
       form.append(radios('t', q, saved[q.key], function (val) { answerOf(task.id)[q.key] = val; touch(task.id); }));
     });
-    const note = h('textarea', { class: 'field', id: 'note', rows: '3', placeholder: 'Your reasons, or any flaw you found. Needed when an answer reports a flaw.',
+    const note = h('textarea', { class: 'field', id: 'note', rows: '3', placeholder: 'Your reasons, or the flaw you found. A note is needed when an answer reports a flaw.',
       oninput: function () { answerOf(task.id).note = note.value; touch(task.id); } });
     note.value = saved.note || '';
     const noteHint = h('p', { class: 'ask', id: 'note-hint', hidden: true });
-    const noteSet = h('fieldset', { class: 'q' }, h('legend', null, 'Note'), noteHint, note);
+    const noteSet = h('fieldset', { class: 'q note-q' }, h('legend', null, 'Note'), noteHint, note);
     form.append(noteSet);
 
     const explain = task.explain ? h('div', { class: 'explain' }, h('h4', null, 'Explanation'), h('p', null, task.explain)) : null;
@@ -923,7 +947,9 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
       const missing = noteMissing(task, a);
       noteSet.classList.toggle('todo', missing);
       noteHint.hidden = !flaws.length;
-      noteHint.textContent = flaws.length ? 'You reported a flaw (' + flaws.join(', ') + '). Say in the note what it is, so that it can be fixed.' : '';
+      noteHint.textContent = !flaws.length ? ''
+        : flaws.length === 1 ? 'Your answer reports a flaw (' + flaws[0] + '). Describe it in the note so that the task can be fixed.'
+        : 'Your answers report flaws (' + flaws.join(', ') + '). Describe each one in the note so that the task can be fixed.';
       leftMsg.textContent = (n ? n + (n === 1 ? ' question' : ' questions') + ' left' : missing ? 'Note needed' : 'All answered') +
         (a && a.t ? ' · saved ' + clock(a.t) : '');
       Array.prototype.forEach.call(strip.children, function (chip) { chip.className = 'chip ' + statusOf(chip.dataset.id); });
@@ -1027,7 +1053,7 @@ fieldset.q.todo legend::after { content: "to answer"; margin-left: 8px; font-wei
     });
     wrap.append(h('section', { class: 'card stack' },
       h('h2', null, 'About you'),
-      h('p', { class: 'hint' }, 'You answered these before the first task and can change them here. They are used to describe the reviewers in the paper. Your name is not asked.'), kv));
+      h('p', { class: 'hint' }, 'You answered these before the first task and can change them here. The paper uses them to describe the reviewers as a group. Your name is not asked.'), kv));
 
     /* where the answers are, and the copy */
     const text = h('textarea', { class: 'field mono', id: 'export-text', rows: '6', readOnly: true, 'aria-label': 'Your answers' });

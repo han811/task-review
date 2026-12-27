@@ -296,7 +296,7 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
         <h2>How to proceed</h2>
         <ol>
           <li>Open the personal link the organizer sent you. It opens the tasks and enters your reviewer code. If the page asks for a code instead, enter the one you were given.</li>
-          <li>Answer three short questions about your background. They are asked once, before the first task.</li>
+          <li>Answer three short questions about your background. They are asked once, before the first task. You can change your answers later under My tasks.</li>
           <li>Do the practice task first. Once you have answered every question, an explanation appears. Your practice answers are not part of the results.</li>
           <li>Work through your batches in order. Expect 10 to 20 minutes per task.</li>
           <li>After each batch, check the label at the top right of the page.</li>
@@ -392,6 +392,7 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
   const S = { code: '', view: 'guide', task: '', tab: 'spec', last: '', answers: {}, profile: {}, sent: {} };
   let needKey = '';           // 'missing' or 'wrong' when the task file is locked and this browser cannot open it
   let linkCode = '';          // reviewer code that came with the link
+  let editingProfile = false; // the reviewer asked to change the three answers about themselves
   let refresh = function () {};   // set by the open task view
   let recordsRun = 0;
   /* the shared record: this artifact's database, when the page runs on claude.ai and this person may write */
@@ -607,6 +608,7 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
   /* ---------- views ---------- */
   function show(view) {
     S.view = view;
+    if (view !== 'tasks') editingProfile = false;
     refresh = function () {};
     VIEWS.forEach(function (v) { $('#view-' + v).hidden = v !== view; });
     document.querySelectorAll('.nav a').forEach(function (a) {
@@ -669,7 +671,7 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
     if (!DATA && needKey) { root.append(keyCard()); return; }
     if (!DATA) { root.append(h('p', { class: loadError ? 'msg err' : 'note' }, loadError || 'Loading the tasks.')); return; }
     if (!S.code) { root.append(codeCard()); return; }
-    if (!profileDone()) { root.append(profileCard()); return; }
+    if (!profileDone() || editingProfile) { root.append(profileCard()); return; }
     if (S.task && DATA.tasks[S.task] && myTaskIds().indexOf(S.task) >= 0) { root.append(taskView(DATA.tasks[S.task])); return; }
     S.task = '';
     root.append(homeList());
@@ -729,6 +731,7 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
 
   function changeCode() {
     S.code = ''; S.task = ''; S.last = ''; S.answers = {}; S.profile = {}; S.sent = {};
+    editingProfile = false;
     shared.dirty = {}; shared.dirtyProfile = false; shared.confirmed = false;
     store.del(key('code'));
     drawTasks(); drawWho();
@@ -737,6 +740,7 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
   /* three questions about the reviewer, asked once before the first task: the paper describes the reviewers with them */
   function profileDone() { return PROFILE.every(function (p) { return !!S.profile[p.key]; }); }
   function profileCard() {
+    const editing = profileDone();   // opened again from the task list
     const kv = h('div', { class: 'kv' });
     const picks = {};
     PROFILE.forEach(function (p) {
@@ -756,18 +760,22 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
         picks[missing[0].key].focus();
         return;
       }
+      const changed = PROFILE.some(function (p) { return S.profile[p.key] !== picks[p.key].value; });
       PROFILE.forEach(function (p) { S.profile[p.key] = picks[p.key].value; });
+      editingProfile = false;
       persist();
-      shared.dirtyProfile = true;
-      scheduleFlush();
+      if (changed) { shared.dirtyProfile = true; scheduleFlush(); }
       drawTasks(); drawWho();
     } },
       h('h2', null, 'About you'),
-      h('p', null, 'Three short questions before the first task. They are asked once.'),
+      h('p', null, editing ? 'Change your answers, then save.'
+        : 'Three short questions before the first task. They are asked once. You can change your answers later under My tasks.'),
       h('p', { class: 'hint' }, 'The paper uses these answers to describe the reviewers as a group. Your name is not asked. The answers are stored with your review answers.'),
       kv,
-      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'submit' }, 'Continue'),
-        h('button', { class: 'btn quiet', type: 'button', onclick: changeCode }, 'Change code')),
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', type: 'submit' }, editing ? 'Save' : 'Continue'),
+        editing
+          ? h('button', { class: 'btn quiet', type: 'button', onclick: function () { editingProfile = false; drawTasks(); } }, 'Cancel')
+          : h('button', { class: 'btn quiet', type: 'button', onclick: changeCode }, 'Change code')),
       msg);
   }
 
@@ -785,6 +793,10 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
             (started ? 'Continue: ' : 'Start: ') + resume)
         : h('button', { class: 'btn primary', type: 'button', onclick: function () { go('export'); } }, 'All done. Open Export'),
       h('button', { class: 'btn quiet', type: 'button', onclick: changeCode }, 'Change code')));
+    wrap.append(h('div', { class: 'row', id: 'about-you' },
+      h('span', { class: 'note' }, 'About you: ' + PROFILE.map(function (p) { return S.profile[p.key]; }).join(' \u00b7 ')),
+      h('button', { class: 'btn quiet', type: 'button', id: 'edit-profile',
+        onclick: function () { editingProfile = true; drawTasks(); window.scrollTo(0, 0); } }, 'Change')));
     if (isTest(S.code)) {
       wrap.append(h('p', { class: 'hint', id: 'test-note' },
         'This is a test code for trying the page. It opens every task, and answers entered with it are not part of the results.'));
@@ -1053,7 +1065,7 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
     });
     wrap.append(h('section', { class: 'card stack' },
       h('h2', null, 'About you'),
-      h('p', { class: 'hint' }, 'You answered these before the first task and can change them here. The paper uses them to describe the reviewers as a group. Your name is not asked.'), kv));
+      h('p', { class: 'hint' }, 'You answered these before the first task. You can change them here or under My tasks. The paper uses them to describe the reviewers as a group. Your name is not asked.'), kv));
 
     /* where the answers are, and the copy */
     const text = h('textarea', { class: 'field mono', id: 'export-text', rows: '6', readOnly: true, 'aria-label': 'Your answers' });

@@ -256,9 +256,9 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
           <table>
             <thead><tr><th>Part</th><th>What it is</th></tr></thead>
             <tbody>
-              <tr><th>brief</th><td>The short text the Executor gets. It says what is broken.</td></tr>
               <tr><th>spec</th><td>The full text the Planner gets: the original issue report and the requirement list. The Executor never sees it.</td></tr>
               <tr><th>Requirements</th><td>Detailed decisions the fix must follow, numbered R1, R2 and so on. They are written in the spec and are meant to reach the Executor only through the Planner. Each one has its own test. Some tasks have none.</td></tr>
+              <tr><th>brief</th><td>The short text the Executor gets. It says what is broken.</td></tr>
               <tr><th>Hidden tests</th><td>The tests used for grading. No role sees them.</td></tr>
               <tr><th>Reference fix</th><td>The fix that went into the original repository. It is there for reference and is not the only correct fix.</td></tr>
             </tbody>
@@ -372,8 +372,8 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
       ] }
   ];
   const LEFT_TABS = [
-    { key: 'brief', label: 'brief', note: 'The text the Executor (the role that edits the code) gets.' },
     { key: 'spec', label: 'spec', note: 'The text the Planner (the role that plans and passes instructions on) gets. The Executor never sees it.' },
+    { key: 'brief', label: 'brief', note: 'The text the Executor (the role that edits the code) gets.' },
     { key: 'hidden', label: 'Hidden tests', note: 'The tests used for grading. No role sees them.' },
     { key: 'fix', label: 'Reference fix', note: 'The fix that went into the original repository. Other correct fixes may be written differently.' }
   ];
@@ -389,7 +389,7 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
   /* ---------- state ---------- */
   let DATA = null;            // { meta, tasks: {id: task} }
   let loadError = '';
-  const S = { code: '', view: 'guide', task: '', tab: 'brief', last: '', answers: {}, profile: {}, sent: {} };
+  const S = { code: '', view: 'guide', task: '', tab: 'spec', last: '', answers: {}, profile: {}, sent: {} };
   let needKey = '';           // 'missing' or 'wrong' when the task file is locked and this browser cannot open it
   let linkCode = '';          // reviewer code that came with the link
   let refresh = function () {};   // set by the open task view
@@ -813,7 +813,7 @@ fieldset.q.note-q.todo legend::after { content: "needed"; }
     leaveTask();
     S.task = id;
     S.last = id;
-    S.tab = 'brief';
+    S.tab = 'spec';
     persist();
     drawTasks();
     window.scrollTo(0, 0);
